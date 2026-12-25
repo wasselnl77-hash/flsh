@@ -145,7 +145,7 @@ static void complete_files(struct completion *c, const char *word, bool dirs_onl
 	if (dirpart[0] == '~' && (dirpart[1] == '/' || !dirpart[1])) {
 		const char *home = var_get("HOME");
 		dir = xasprintf("%s%s", home ? home : "", dirpart + 1);
-	} else if (dirpart[0] == '~') {
+	} else if (dirpart[0] == '~' && !strpbrk(dirpart, "$`")) {
 		dir = expand_word(dirpart, X_ASSIGN);
 	} else
 		dir = xstrdup(*dirpart ? dirpart : ".");

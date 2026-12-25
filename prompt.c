@@ -122,6 +122,16 @@ static char *git_branch(void)
 	}
 }
 
+/* The result is expanded once more: a folder named $(...) must stay text. */
+static void add_literal(struct strbuf *sb, const char *s)
+{
+	for (; *s; s++) {
+		if (strchr("\\$`", *s))
+			sb_addc(sb, '\\');
+		sb_addc(sb, *s);
+	}
+}
+
 static char *bash_style(const char *ps1)
 {
 	struct strbuf sb = {0};
@@ -134,7 +144,7 @@ static char *bash_style(const char *ps1)
 		}
 		p++;
 		switch (*p) {
-		case 'u': sb_addstr(&sb, user_name()); break;
+		case 'u': add_literal(&sb, user_name()); break;
 		case 'h': sb_add(&sb, host, strcspn(host, ".")); break;
 		case 'H': sb_addstr(&sb, host); break;
 		case 'w': {
@@ -145,15 +155,15 @@ static char *bash_style(const char *ps1)
 			const char *home = var_get("HOME");
 			size_t hl = home ? strlen(home) : 0;
 			if (hl > 1 && !strncmp(pwd, home, hl) && (pwd[hl] == '/' || !pwd[hl]))
-				sb_addf(&sb, "~%s", pwd + hl);
+				sb_addc(&sb, '~'), add_literal(&sb, pwd + hl);
 			else
-				sb_addstr(&sb, pwd);
+				add_literal(&sb, pwd);
 			break;
 		}
 		case 'W': {
 			const char *pwd = var_get("PWD");
 			const char *s = pwd ? strrchr(pwd, '/') : NULL;
-			sb_addstr(&sb, s && s[1] ? s + 1 : pwd ? pwd : "?");
+			add_literal(&sb, s && s[1] ? s + 1 : pwd ? pwd : "?");
 			break;
 		}
 		case '$': sb_addc(&sb, geteuid() ? '$' : '#'); break;

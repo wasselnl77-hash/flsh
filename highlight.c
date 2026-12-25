@@ -98,7 +98,7 @@ bool command_exists(const char *name)
 	if (find_builtin(name) || find_function(name) || alias_get(name) || is_reserved(name))
 		return true;
 	if (strchr(name, '/')) {
-		char *p = name[0] == '~' ? expand_word(name, X_ASSIGN) : xstrdup(name);
+		char *p = name[0] == '~' && !strpbrk(name, "$`") ? expand_word(name, X_ASSIGN) : xstrdup(name);
 		struct stat st;
 		bool ok = stat(p, &st) == 0 && S_ISREG(st.st_mode) && access(p, X_OK) == 0;
 		free(p);

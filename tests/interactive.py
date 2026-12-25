@@ -295,6 +295,15 @@ def main():
         sh.send(["echo after $?", ENTER])
         check("fg and Ctrl-C end it", "after 130" in sh.screen.text(), sh)
 
+        os.makedirs(os.path.join(work, "names", "a$(touch ranprompt)"))
+        os.makedirs(os.path.join(work, "names", "t", "~$(touch rantab)", "sub"))
+        sh.send(["cd names", ENTER, "PS1='\\w> '", ENTER, "cd a*", ENTER])
+        check("a folder name in the prompt stays text", "$(touch ranprompt)>" in sh.screen.text(), sh)
+        sh.send(["cd ../t", ENTER, "ls ", TAB, TAB, TAB, TAB, ctrl("u"), "cd ../..", ENTER])
+        ran = [f for _, _, fs in os.walk(home) for f in fs if f.startswith("ran")]
+        ran += [f for _, _, fs in os.walk(work) for f in fs if f.startswith("ran")]
+        check("neither the prompt nor Tab runs a folder name", not ran, sh)
+
         sh.send(["exit", ENTER], quiet=0.5)
         hist = open(os.path.join(home, ".local/share/flsh/history")).read()
         check("history was saved", "echo hello\n" in hist and "for i in 1 2\\ndo echo n$i; done" in hist, sh)
